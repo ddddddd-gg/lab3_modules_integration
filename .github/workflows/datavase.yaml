@@ -16,7 +16,7 @@ jobs:
         env:
           POSTGRES_DB: matrix_db
           POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: ci_password
+          POSTGRES_PASSWORD: 1234
         ports:
           - 5432:5432
         options: >-
