@@ -41,7 +41,8 @@ jobs:
 
       - name: run linting
         run: |
-          flake8 src/ --max-line-length=150 --ignore=E402 --ignore=F401 --exclude=migrations
+          flake8 src/ --max-line-length=150 --ignore=E402,F401 --exclude=migrations
+
 
       - name: check migrations and run tests
         timeout-minutes: 5
