@@ -2,23 +2,22 @@ try:
     import os
     import sys
     import django
-except:
-    print("Критическая ошибка [django]")
+except ImportError:
+    print("Критическая ошибка при импорте модуля")
 else:
-    sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+    # подключение настроек django для работы с базой данных
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    sys.path.insert(0, current_dir)
+    sys.path.insert(0, os.path.dirname(current_dir))
+
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "matrix_site.settings")
     django.setup()
 
-try:
-    from flask import Flask, request, jsonify
     from matrix_app.models import MatrixRecord, MatrixElement, OperationLog
-except ImportError:
-    print("Критическая ошибка [flask]")
-else:
 
-    app = Flask(__name__)
-
+    # получение количества строк и столбцов
     def get_n_m(matrix):
+
         n = 0
         m = 0
         for sublist in matrix:
@@ -26,17 +25,21 @@ else:
             for items in sublist:
                 m += 1
         m = int(m / n)
-        return (n, m)
+        return (n, m)  # возвращаем размерность матрицы
 
+    # создание пустой матрицы
     def e_matrix_create(n, m):
+
         e_matrix = []
         for i in range(n):
             e_matrix.append(list())
             for j in range(m):
                 e_matrix[i].append(0)
-        return e_matrix
+        return e_matrix  # возвращем пустую (заполненную нулями) матрицу
 
+    # транспонирование матрицы
     def matrix_transpose(matrix):
+
         n, m = get_n_m(matrix)
         t_matrix = e_matrix_create(m, n)
         for i in range(n):
@@ -44,10 +47,14 @@ else:
                 t_matrix[j][i] = matrix[i][j]
         return t_matrix
 
-    # сохранение результата транспонирования к существующей записи
+    # сохранение транспонированной матрицы в базу данных
     def save_transposed_result(db_id, t_matrix):
+
         record = MatrixRecord.objects.get(id=db_id)
         t_n, t_m = get_n_m(t_matrix)
+
+        # удаление старого результата при повторном запуске
+        MatrixElement.objects.filter(matrix=record, is_transposed=True).delete()
 
         for i in range(t_n):
             for j in range(t_m):
@@ -65,28 +72,6 @@ else:
         OperationLog.objects.create(
             matrix=record,
             action_type="TRANSPOSE",
-            details="Матрица транспонирована в модуле processing",
+            details="Матрица транспонирована в модуле matrix_processing",
         )
-
-    @app.route("/transpose", methods=["POST"])
-    def send_transposed():
-        data = request.get_json(silent=True)
-        if data:
-            matrix = data.get("matrix")
-            db_id = data.get("db_id")
-        else:
-            matrix = None
-            db_id = None
-
-        if not matrix:
-            return jsonify({"error": "Данные матрицы отсутствуют"}), 400
-
-        result = matrix_transpose(matrix)
-
-        if db_id:
-            save_transposed_result(db_id, result)
-
-        return jsonify({"matrix": result}), 200
-
-    if __name__ == "__main__":
-        app.run(port=5001)
+        return t_matrix

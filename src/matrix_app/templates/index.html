@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Система обработки матриц</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f4f6f9;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: #fff;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .grid-inputs {
+            display: inline-grid;
+            gap: 6px;
+            margin: 12px 0;
+            padding: 10px;
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+        }
+
+            .grid-inputs input {
+                width: 60px;
+                padding: 6px;
+                text-align: center;
+            }
+
+        .matrix-wrap {
+            display: flex;
+            gap: 40px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+            align-items: flex-start;
+        }
+
+        .matrix-box {
+            display: inline-block;
+            border-left: 3px solid #222;
+            border-right: 3px solid #222;
+            border-radius: 8px;
+            padding: 8px 14px;
+            background: #fafafa;
+        }
+
+            .matrix-box td {
+                padding: 6px 12px;
+                text-align: 
+                font-family: monospace;
+                font-size: 15px;
+            }
+
+        table.history {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+            table.history th, table.history td {
+                border: 1px solid #ddd;
+                padding: 8px;
+                text-align: left;
+            }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            color: #fff;
+            font-size: 12px;
+        }
+
+        .created {
+            background: #6c757d;
+        }
+
+        .transposed {
+            background: #198754;
+        }
+
+        .btn {
+            padding: 7px 14px;
+            background: #6c5387;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            text-decoration: none;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .error {
+            color: #dc3545;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Система обработки матриц</h1>
+        <p><a href="/api/docs/" target="_blank">Открыть документацию Swagger UI</a></p>
+
+        <div class="card">
+            <h3>Ввод новой матрицы</h3>
+            {% if error_msg %}<p class="error">{{ error_msg }}</p>{% endif %}
+                              <form method="post">
+                                  {% csrf_token %}
+                                  <label>
+                                      Название:
+                                      <input type="text" name="name" value="{% if selected_record %}{{ selected_record.name }}{% endif %}" placeholder="Например, Матрица А">
+                                  </label>
+                                  <label style="margin-left:10px;">
+                                      Строк:
+                                      <input type="number" id="rowsIn" name="rows" value="{% if selected_record %}{{ selected_record.rows }}{% else %}2{% endif %}" min="1" max="10" onchange="buildGrid()">
+                                  </label>
+                                  <label style="margin-left:10px;">
+                                      Столбцов:
+                                      <input type="number" id="colsIn" name="cols" value="{% if selected_record %}{{ selected_record.cols }}{% else %}3{% endif %}" min="1" max="10" onchange="buildGrid()">
+                                  </label>
+                                  <br>
+                                  <div id="gridBox"></div>
+                                  <br>
+                                  <label><input type="checkbox" name="auto_transpose" checked> Сразу транспонировать</label>
+                                  <br><br>
+                                  <button type="submit" class="btn">Сохранить матрицу</button>
+                              </form>
+        </div>
+
+        {% if selected_record %}
+        <div class="card">
+            <h3>Результат: {{ selected_record.name }} ({{ selected_record.rows }}×{{ selected_record.cols }})</h3>
+            <div class="matrix-wrap">
+                <div>
+                    <strong>Исходная матрица:</strong><br><br>
+                    <div class="matrix-box">
+                        <table>
+                            {% for row in orig_grid %}
+                            <tr>{% for val in row %}<td>{{ val }}</td>{% endfor %}</tr>
+                            {% endfor %}
+                        </table>
+                    </div>
+                </div>
+
+                {% if transposed_grid %}
+                <div>
+                    <strong>Транспонированная матрица:</strong><br><br>
+                    <div class="matrix-box">
+                        <table>
+                            {% for row in transposed_grid %}
+                            <tr>{% for val in row %}<td>{{ val }}</td>{% endfor %}</tr>
+                            {% endfor %}
+                        </table>
+                    </div>
+                </div>
+
+                <div>
+                    <strong>Текстовый вывод:</strong>
+                    <pre style="background:#f8f9fa; padding:10px; border:1px solid #ddd; border-radius:6px;">{{ formatted_text }}</pre>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="card">
+            <h3>Фильтры</h3>
+            <form method="get">
+                Статус:
+                <select name="status">
+                    <option value="">Все</option>
+                    <option value="created" {% if status_filter == 'created' %}selected{% endif %}>Создана</option>
+                    <option value="transposed" {% if status_filter == 'transposed' %}selected{% endif %}>Транспонирована</option>
+                </select>
+                Сортировка:
+                <select name="sort">
+                    <option value="-date" {% if sort_param == '-date' %}selected{% endif %}>Сначала новые</option>
+                    <option value="date" {% if sort_param == 'date' %}selected{% endif %}>Сначала старые</option>
+                    <option value="name" {% if sort_param == 'name' %}selected{% endif %}>По названию</option>
+                </select>
+                <button type="submit" class="btn">Применить</button>
+            </form>
+
+            <table class="history">
+                <tr><th>ID</th><th>Название</th><th>Размер</th><th>Статус</th><th>Дата</th><th>Действия</th></tr>
+                {% for m in matrices %}
+                <tr>
+                    <td>{{ m.id }}</td>
+                    <td>{{ m.name }}</td>
+                    <td>{{ m.rows }}×{{ m.cols }}</td>
+                    <td><span class="badge {{ m.status }}">{{ m.status }}</span></td>
+                    <td>{{ m.date|date:"d.m.Y H:i" }}</td>
+                    <td>
+                        <a class="btn" href="/?view_id={{ m.id }}&status={{ status_filter }}&sort={{ sort_param }}">Показать</a>
+                        <a class="btn" style="background:#198754;" href="{% url 'transpose_web' m.id %}">Транспонировать</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+    </div>
+
+    <script>
+    function buildGrid() {
+        const r = parseInt(document.getElementById('rowsIn').value) || 2;
+        const c = parseInt(document.getElementById('colsIn').value) || 2;
+        let html = `<div class="grid-inputs" style="grid-template-columns: repeat(${c}, auto);">`;
+        let k = 1;
+        for (let i = 0; i < r; i++) {
+            for (let j = 0; j < c; j++) {
+                html += `<input type="number" step="any" name="cell_${i}_${j}" value="${k++}" required>`;
+            }
+        }
+        html += '</div>';
+        document.getElementById('gridBox').innerHTML = html;
+    }
+    window.onload = buildGrid;
+    </script>
+</body>
+</html>
