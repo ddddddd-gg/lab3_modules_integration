@@ -1,9 +1,10 @@
 import numpy as np
 import pandas as pd
+from sklearn.linear_model import LinearRegression
 from .models import MatrixRecord, MatrixElement
 
 
-# статистический анализ элементов выбранной матрицы (numpy и pandas)
+# статистический анализ элементов выбранной матрицы
 def analyze_matrix(record_id):
     # достаем из базы исходные элементы матрицы
     elements = MatrixElement.objects.filter(matrix_id=record_id, is_transposed=False).values(
@@ -24,22 +25,24 @@ def analyze_matrix(record_id):
     }
 
 
-# прогнозирование размерности следующей матрицы пользователя (numpy)
+# прогнозирование размерности следующей матрицы пользователя (scikit-learn)
 def predict_next_size():
     records = list(MatrixRecord.objects.all().order_by("id").values("rows", "cols"))
     if len(records) < 2:
         return {"rows": 2, "cols": 3}  # базовый размер, если истории еще мало
 
-    # строим линейный тренд через numpy.polyfit
-    x_steps = np.arange(len(records))
+    # формируем данные для обучения модели линейной регрессии
+    x_steps = np.array([[i] for i in range(len(records))])
     y_rows = np.array([r["rows"] for r in records])
     y_cols = np.array([r["cols"] for r in records])
 
-    k_r, b_r = np.polyfit(x_steps, y_rows, 1)  # коэффициенты прямой для строк
-    k_c, b_c = np.polyfit(x_steps, y_cols, 1)  # коэффициенты прямой для столбцов
+    # обучаем две модели scikit-learn для прогноза строк и столбцов
+    model_r = LinearRegression().fit(x_steps, y_rows)
+    model_c = LinearRegression().fit(x_steps, y_cols)
 
-    next_step = len(records)
-    pred_r = max(1, min(10, round(float(k_r * next_step + b_r))))
-    pred_c = max(1, min(10, round(float(k_c * next_step + b_c))))
+    # предсказываем размер для следующего шага
+    next_step = np.array([[len(records)]])
+    pred_r = max(1, min(10, round(float(model_r.predict(next_step)[0]))))
+    pred_c = max(1, min(10, round(float(model_c.predict(next_step)[0]))))
 
     return {"rows": pred_r, "cols": pred_c}  # возвращаем рекомендованные размеры

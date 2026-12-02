@@ -58,7 +58,7 @@
 
             .matrix-box td {
                 padding: 6px 12px;
-                text-align: 
+                text-align: right;
                 font-family: monospace;
                 font-size: 15px;
             }
@@ -115,28 +115,33 @@
         <div class="card">
             <h3>Ввод новой матрицы</h3>
             {% if error_msg %}<p class="error">{{ error_msg }}</p>{% endif %}
-                              <form method="post">
-                                  {% csrf_token %}
-                                  <label>
-                                      Название:
-                                      <input type="text" name="name" value="{% if selected_record %}{{ selected_record.name }}{% endif %}" placeholder="Например, Матрица А">
-                                  </label>
-                                  <label style="margin-left:10px;">
-                                      Строк:
-                                      <input type="number" id="rowsIn" name="rows" value="{% if selected_record %}{{ selected_record.rows }}{% else %}2{% endif %}" min="1" max="10" onchange="buildGrid()">
-                                  </label>
-                                  <label style="margin-left:10px;">
-                                      Столбцов:
-                                      <input type="number" id="colsIn" name="cols" value="{% if selected_record %}{{ selected_record.cols }}{% else %}3{% endif %}" min="1" max="10" onchange="buildGrid()">
-                                  </label>
-                                  <br>
-                                  <div id="gridBox"></div>
-                                  <br>
-                                  <label><input type="checkbox" name="auto_transpose" checked> Сразу транспонировать</label>
-                                  <br><br>
-                                  <button type="submit" class="btn">Сохранить матрицу</button>
-                              </form>
+            <form method="post">
+                {% csrf_token %}
+                <label>
+                    Название:
+                    <input type="text" name="name" value="{% if request.GET.view_id and selected_record %}{{ selected_record.name }}{% endif %}" placeholder="Например, Матрица А">
+                </label>
+                <label style="margin-left:10px;">
+                    Строк:
+                    <input type="number" id="rowsIn" name="rows"
+                           value="{% if request.GET.view_id and selected_record %}{{ selected_record.rows }}{% elif prediction %}{{ prediction.rows }}{% else %}2{% endif %}"
+                           min="1" max="10" onchange="buildGrid(false)">
+                </label>
+                <label style="margin-left:10px;">
+                    Столбцов:
+                    <input type="number" id="colsIn" name="cols"
+                           value="{% if request.GET.view_id and selected_record %}{{ selected_record.cols }}{% elif prediction %}{{ prediction.cols }}{% else %}3{% endif %}"
+                           min="1" max="10" onchange="buildGrid(false)">
+                </label>
+                <br>
+                <div id="gridBox"></div>
+                <br>
+                <label><input type="checkbox" name="auto_transpose" checked> Сразу транспонировать</label>
+                <br><br>
+                <button type="submit" class="btn">Сохранить матрицу</button>
+            </form>
         </div>
+
 
         {% if selected_record %}
         <div class="card">
@@ -168,6 +173,18 @@
                 <div>
                     <strong>Текстовый вывод:</strong>
                     <pre style="background:#f8f9fa; padding:10px; border:1px solid #ddd; border-radius:6px;">{{ formatted_text }}</pre>
+                </div>
+                {% endif %}
+
+                {% if stats %}
+                <div>
+                    <strong>Статистика:</strong>
+                    <ul>
+                        <li>Среднее: <b>{{ stats.mean }}</b></li>
+                        <li>Отклонение: <b>{{ stats.std }}</b></li>
+                        <li>Мин / Макс: <b>{{ stats.min }} / {{ stats.max }}</b></li>
+                        <li>Сумма: <b>{{ stats.sum }}</b></li>
+                    </ul>
                 </div>
                 {% endif %}
             </div>
@@ -211,21 +228,37 @@
         </div>
     </div>
 
+    {{ orig_grid|json_script:"saved-matrix-data" }}
+
     <script>
-    function buildGrid() {
-        const r = parseInt(document.getElementById('rowsIn').value) || 2;
-        const c = parseInt(document.getElementById('colsIn').value) || 2;
-        let html = `<div class="grid-inputs" style="grid-template-columns: repeat(${c}, auto);">`;
-        let k = 1;
-        for (let i = 0; i < r; i++) {
-            for (let j = 0; j < c; j++) {
-                html += `<input type="number" step="any" name="cell_${i}_${j}" value="${k++}" required>`;
+        function buildGrid(useSavedData = false) {
+            const r = parseInt(document.getElementById('rowsIn').value) || 2;
+            const c = parseInt(document.getElementById('colsIn').value) || 2;
+
+            let savedGrid = null;
+            if (useSavedData) {
+                const dataEl = document.getElementById('saved-matrix-data');
+                if (dataEl) {
+                    savedGrid = JSON.parse(dataEl.textContent);
+                }
             }
+
+            let html = `<div class="grid-inputs" style="grid-template-columns: repeat(${c}, auto);">`;
+            let k = 1;
+            for (let i = 0; i < r; i++) {
+                for (let j = 0; j < c; j++) {
+                    let val = (savedGrid && savedGrid[i] && savedGrid[i][j] !== undefined) ? savedGrid[i][j] : k;
+                    html += `<input type="number" step="any" name="cell_${i}_${j}" value="${val}" required>`;
+                    k++;
+                }
+            }
+            html += '</div>';
+            document.getElementById('gridBox').innerHTML = html;
         }
-        html += '</div>';
-        document.getElementById('gridBox').innerHTML = html;
-    }
-    window.onload = buildGrid;
+
+        window.onload = function () {
+            buildGrid(true);
+        };
     </script>
 </body>
 </html>
