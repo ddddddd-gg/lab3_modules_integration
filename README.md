@@ -12,15 +12,9 @@ Windows/MacOS/Linux
 git clone https://github.com/ddddddd-gg/lab3_modules_integration
 ```
 2. Открыть терминал в папке ./project/src
-3. Выполнить команды для подключения серверов
+3. Выполнить команду
 ```
-python matrix_input.py
-python matrix_processing.py
-python matrix_output.py
-```
-4. Выполнить команду
-```
-python main.py
+python manage.py runserver
 ```
 
 # Выбранная стратегия ветвеления - GitHubFlow
