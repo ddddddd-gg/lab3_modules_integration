@@ -1,36 +1,41 @@
-# тест 1
-def test_output_success(output_client):
-    matrix = {"matrix": [[1, 2, 3], [4, 5, 6]]}
-    response = output_client.post("/output", json=matrix)
-    assert response.status_code == 200
-    assert response.get_json() == {"status": "Успешно выведено"}
+import pytest
+from main import save_initial_matrix
+from matrix_output import get_n_m, max_length, format_matrix_text, get_matrix_for_web
+from matrix_app.models import MatrixRecord
 
 
-# тест 2
-def test_output_empty_matrix(output_client):
-    response = output_client.post("/output", json={"matrix": []})
-    assert response.status_code == 400
-    assert response.get_json() == {"error": "Матрица отсутствует"}
+# тест 1: определение размерности и максимальной длины элемента
+def test_dimensions_and_max_length():
+    matrix = [[1, 2, 555], [4, 5, 6]]
+    assert get_n_m(matrix) == (2, 3)
+    assert max_length(2, 3, matrix) == 3
 
 
-# тест 3
-def test_output_missing_key(output_client):
-    response = output_client.post("/output", json={})
-    assert response.status_code == 400
-    assert response.get_json() == {"error": "Матрица отсутствует"}
+# тест 2: форматирование многострочной матрицы в текст
+def test_format_matrix_text():
+    matrix = [[1.0, 4.0], [2.0, 5.0]]
+    text = format_matrix_text(matrix)
+    assert "| 1.0  4.0  |" in text
+    assert "| 2.0  5.0  |" in text
 
 
-# тест 4
-def test_output_none_json(output_client):
-    response = output_client.post("/output", json=None)
-    assert response.status_code == 400
-    assert response.get_json() == {"error": "Матрица отсутствует"}
+# тест 3: динамические отступы для однострочной матрицы (n == 1)
+def test_format_single_row_matrix():
+    text = format_matrix_text([[1, 2, 55]])
+    assert text == "| 1 2 55 |"
 
 
-# тест 5
-def test_output_dynamic_space(output_client):
-    matrix = [[1, 2, 55]]
-    response = output_client.post("/output", json={"matrix": matrix})
+# тест 4: обработка пустой матрицы при выводе
+def test_format_empty_matrix():
+    assert format_matrix_text([]) == ""
 
-    assert response.status_code == 200
-    assert response.get_json() == {"status": "Успешно выведено"}
+
+# тест 5: чтение матрицы из базы данных для веб-интерфейса
+@pytest.mark.django_db
+def test_get_matrix_for_web():
+    rec_id = save_initial_matrix([[1.0, 2.0], [3.0, 4.0]], 2, 2)
+    record = MatrixRecord.objects.get(id=rec_id)
+
+    grid = get_matrix_for_web(record, is_transposed=False)
+    assert grid == [[1.0, 2.0], [3.0, 4.0]]
+    assert get_matrix_for_web(record, is_transposed=True) is None

@@ -1,23 +1,19 @@
-from main import size_input
-from matrix_processing import app as processing_app
-from matrix_output import app as output_app
+import pytest
+from main import size_validate
 
 
-# тест 1
-# проверка исправления ошибки при json=None
-def test_none_json():
-    with processing_app.test_client() as p_client, output_app.test_client() as o_client:
-        r1 = p_client.post("/transpose", json=None)
-        r2 = o_client.post("/output", json=None)
-
-        assert r1.status_code == 400
-        assert r2.status_code == 400
+# тест 1: проверка возврата 400 при пустом запросе к REST API
+@pytest.mark.django_db
+def test_empty_payload_api(api_client):
+    r1 = api_client.post("/api/matrices/", {}, format="json")
+    r2 = api_client.post("/api/expert/analyze/", {}, format="json")
+    assert r1.status_code == 400
+    assert r2.status_code == 400
 
 
-# тест 2
-# проверка исправления логической ошибки при вводе некорректного значения
-def test_size_input(monkeypatch):
-    inputs = iter(["0", "-5", "3"])
-    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
-
-    assert size_input() == 3
+# тест 2: проверка валидации граничных значений размерности
+def test_size_validate_boundary():
+    for bad_val in ["0", "-5", "0.4"]:
+        with pytest.raises(ValueError):
+            size_validate(bad_val)
+    assert size_validate("3") == 3

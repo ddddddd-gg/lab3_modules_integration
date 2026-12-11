@@ -1,17 +1,24 @@
+import os
+import sys
+import django
 import pytest
-from matrix_output import app as output_app
-from matrix_processing import app as processing_app
+
+# добавляем корень проекта и папку src в пути поиска Python
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+SRC_DIR = os.path.join(ROOT_DIR, "src")
+
+sys.path.insert(0, ROOT_DIR)
+sys.path.insert(0, SRC_DIR)
+
+# сначала инициализируем настройки Django
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "matrix_site.settings")
+django.setup()
+
+# только после django.setup() импортируем APIClient
+from rest_framework.test import APIClient
 
 
+# общая фикстура REST API клиента для всех тестов
 @pytest.fixture
-def processing_client():
-    processing_app.config["TESTING"] = True
-    with processing_app.test_client() as client:
-        yield client
-
-
-@pytest.fixture
-def output_client():
-    output_app.config["TESTING"] = True
-    with output_app.test_client() as client:
-        yield client
+def api_client():
+    return APIClient()

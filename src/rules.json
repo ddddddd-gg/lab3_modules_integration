@@ -1,0 +1,84 @@
+[
+  {
+    "id": "R1",
+    "condition": "rows == cols",
+    "action": "is_square == True",
+    "recomendations": [
+      "установить факт [is_squre == True]"
+    ],
+    "description": "Правило 1: количество столбцов и строк совпадает, значит матрица квадратная"
+  },
+  {
+    "id": "R2",
+    "condition": "rows * cols <= 25",
+    "action": "size == small",
+    "recomendations": [
+      "установить факт [size == small]"
+    ],
+    "description": "Правило 2: общее количество элементнов матрицы меньше 25, размер матрицы маленький [small]"
+  },
+  {
+    "id": "R3",
+    "condition": "rows * cols > 25 and rows * cols <= 100",
+    "action": "size == mid",
+    "recomendations": [
+      "установить факт [size == mid]"
+    ],
+    "description": "Правило 3: общее количество элементов больше 25 и меньше 100, размер матрицы средний [mid]"
+  },
+  {
+    "id": "R4",
+    "condition": "rows * cols > 100",
+    "action": "size == big",
+    "recomendations": [
+      "установить факт [size == big]"
+    ],
+    "description": "Правило 4: общее количество элементов больше 100, размер матрицы большой [big]"
+  },
+  {
+    "id": "R5",
+    "condition": "rows != cols",
+    "action": "is_square == False",
+    "recomendations": [
+      "установить факт [is_square == False]"
+    ],
+    "description": "Правило 5: количество столбцов и строк не совпадает, значит матрица прямоугольная"
+  },
+  {
+    "id": "R6",
+    "condition": "type == int",
+    "action": "",
+    "recomendations": [
+      ""
+    ],
+    "description": "Правило 6: все элементы матрицы - целые числа"
+  },
+  {
+    "id": "R7",
+    "condition": "type == float",
+    "action": "round(x, 2)",
+    "recomendations": [
+      "округлить значения до 2 знаков после запятой"
+    ],
+    "description": "Правило 7: если хотя бы один элемент матрицы вещественное число - вся матрица вещественная"
+  },
+  {
+    "id": "R8",
+    "condition": "type == none",
+    "action": "error: invalid type",
+    "recomendations": [
+      "убедиться, что матрица введена правильно"
+    ],
+    "description": "Правило 8: если хотя бы один элемент матрицы не является целым или вещественным числом, вся матрица получает тип [none]"
+  },
+  {
+    "id": "R9",
+    "condition": "rows == 3",
+    "action": "округлить значения до 3 знаков после запятой"
+  },
+  {
+    "id": "R10",
+    "condition": "cols == 1",
+    "action": "is_vector == True"
+  }
+]
