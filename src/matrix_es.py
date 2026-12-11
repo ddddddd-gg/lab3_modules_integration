@@ -73,7 +73,7 @@ else:
             "none": "none",
             "small": "small",
             "mid": "mid",
-            "big": "big"
+            "big": "big",
         }
 
         recommendations = []
@@ -110,7 +110,9 @@ else:
                     elif action_text != "":
                         recommendations.append(f"Рекомендация: {action_text}")
                     else:
-                        recommendations.append("Рекомендация: стандартная обработка без изменений")
+                        recommendations.append(
+                            "Рекомендация: стандартная обработка без изменений"
+                        )
 
             except Exception as err:
                 print(f"Ошибка при проверке правила {rule.get('id')}: {err}")
@@ -134,7 +136,9 @@ else:
         for el in elements:
             grid[el.row_idx][el.col_idx] = el.value
 
-        recommendations, applied_rules = rules_checker(record.rows, record.cols, grid, filepath)
+        recommendations, applied_rules = rules_checker(
+            record.rows, record.cols, grid, filepath
+        )
 
         OperationLog.objects.create(
             matrix=record,
@@ -155,7 +159,7 @@ else:
     def size_input():
         print("---------------Ввод размерности-------------")
         while True:
-            n = input("Введите количество строк: ")    # строк
+            n = input("Введите количество строк: ")  # строк
             try:
                 n = int(n)
                 if n < 1:
@@ -167,7 +171,7 @@ else:
                 break
 
         while True:
-            m = input("Введите количество столбцов: ")    # столбцов
+            m = input("Введите количество столбцов: ")  # столбцов
             try:
                 m = int(m)
                 if m < 1:
@@ -186,9 +190,9 @@ else:
         matrix = []
         for i in range(n):
             matrix.append([])
-            print(f"---Строка {i+1}/{n}")
+            print(f"---Строка {i + 1}/{n}")
             for j in range(m):
-                matrix[i].append(input(f"-----Элемент {j+1}/{m}: "))
+                matrix[i].append(input(f"-----Элемент {j + 1}/{m}: "))
         return matrix
 
     # добавление нового правила через консоль в rules.json
@@ -197,15 +201,15 @@ else:
         rules = load_rules(filepath)
         rule_id = f"R{len(rules) + 1}"
 
-        print("Доступные переменные: rows, cols, type (int / float / none), is_square, size")
+        print(
+            "Доступные переменные: rows, cols, type (int / float / none), is_square, size"
+        )
         condition = input("Введите условие (например, rows == 1 or cols == 1): ")
-        action = input("Введите рекомендованное действие (например, is_vector == True): ")
+        action = input(
+            "Введите рекомендованное действие (например, is_vector == True): "
+        )
 
-        new_rule = {
-            "id": rule_id,
-            "condition": condition,
-            "action": action
-        }
+        new_rule = {"id": rule_id, "condition": condition, "action": action}
         rules.append(new_rule)
         save_rules(rules, filepath)
         print(f"Правило {rule_id} успешно добавлено в {filepath}!")
