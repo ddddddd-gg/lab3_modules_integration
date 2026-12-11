@@ -1,8 +1,10 @@
-name: database_ci
+name: expert_system_ci
 
 on:
   push:
     branches: [main]
+    tags:
+      - 'v*'
   pull_request:
     branches: [main]
 
@@ -16,7 +18,7 @@ jobs:
         env:
           POSTGRES_DB: matrix_db
           POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: 1234
+          POSTGRES_PASSWORD: ci_password
         ports:
           - 5432:5432
         options: >-
@@ -38,13 +40,17 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+          pip install flake8 pytest pytest-django pytest-cov
+
+      - name: validate rules.json structure
+        run: |
+          python -c "import json; data = json.load(open('src/rules.json', encoding='utf-8')); assert len(data) >= 8"
 
       - name: run linting
         run: |
-          flake8 src/ --max-line-length=150 --ignore=E402,F401 --exclude=migrations
+          flake8 src/ tests/ --max-line-length=150 --ignore=E402,F401 --exclude=migrations
 
-
-      - name: check migrations and run tests
+      - name: check migrations and run pytest
         timeout-minutes: 5
         env:
           POSTGRES_DB: matrix_db
@@ -52,7 +58,6 @@ jobs:
           POSTGRES_PASSWORD: ci_password
           POSTGRES_HOST: localhost
         run: |
-          cd src
-          python manage.py makemigrations --check --dry-run
-          python manage.py migrate
-          python manage.py test matrix_app
+          python src/manage.py makemigrations --check --dry-run
+          python src/manage.py migrate
+          pytest tests/ -v --cov=src --cov-report=term-missing
